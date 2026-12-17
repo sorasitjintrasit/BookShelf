@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สมัครสมาชิก | ระบบยืม–คืนหนังสือ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body class="auth-body">
+    <main class="auth-box">
+        <header class="auth-header">
+            <div class="auth-logo">📝</div>
+            <h1>สมัครสมาชิก</h1>
+            <p>สร้างบัญชีเพื่อใช้งานระบบยืม–คืนหนังสือ</p>
+        </header>
+
+        <div id="regAlert" class="alert" role="alert"></div>
+
+        <form id="regForm">
+            <div class="form-group">
+                <label for="fullName">ชื่อ–นามสกุล</label>
+                <input type="text" id="fullName" placeholder="กรอกชื่อ–นามสกุล" required>
+            </div>
+            <div class="form-group">
+                <label for="username">ชื่อผู้ใช้งาน</label>
+                <input type="text" id="username" placeholder="ตั้งชื่อผู้ใช้งาน (ภาษาอังกฤษ)" required>
+            </div>
+            <div class="form-group">
+                <label for="password">รหัสผ่าน</label>
+                <input type="password" id="password" placeholder="อย่างน้อย 4 ตัวอักษร" minlength="4" required>
+            </div>
+            <button type="submit" class="btn-pill btn-red btn-full">ยืนยันการสมัคร</button>
+        </form>
+
+        <div class="auth-footer">
+            มีบัญชีอยู่แล้ว? <a href="login.html">เข้าสู่ระบบ</a>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("regForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const fullName = document.getElementById("fullName").value.trim();
+                const username = document.getElementById("username").value.trim();
+                const password = document.getElementById("password").value;
+
+                if (!fullName || !username || password.length < 4) {
+                    showAlert("regAlert", "กรุณากรอกข้อมูลให้ครบถ้วน (รหัสผ่านอย่างน้อย 4 ตัว)", "error");
+                    return;
+                }
+
+                const users = getData(STORAGE_KEYS.users);
+                if (users.some(u => u.username === username)) {
+                    showAlert("regAlert", "ชื่อผู้ใช้งานนี้ถูกใช้แล้ว กรุณาเปลี่ยนชื่ออื่น", "error");
+                    return;
+                }
+
+                const newUser = {
+                    id: "U" + String(users.length + 1).padStart(3, "0"),
+                    username,
+                    password,
+                    fullName,
+                    role: "member"
+                };
+                users.push(newUser);
+                setData(STORAGE_KEYS.users, users);
+                showAlert("regAlert", "สมัครสมาชิกสำเร็จ! กำลังพากลับไปหน้าเข้าสู่ระบบ...", "success");
+                setTimeout(() => window.location.href = "login.html", 1200);
+            });
+        });
+    </script>
+</body>
+</html>

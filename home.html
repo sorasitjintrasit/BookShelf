@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หน้าหลัก | ระบบยืม–คืนหนังสือ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header id="siteHeader" class="site-header"></header>
+
+    <main class="container page-content">
+        <div class="page-title-row">
+            <h1 class="page-title">รายการหนังสือทั้งหมด</h1>
+            <a href="borrow.html" class="btn-pill btn-red">+ ทำรายการยืมหนังสือ</a>
+        </div>
+
+        <section id="statsGrid" class="stats-grid"></section>
+
+        <section class="panel">
+            <div class="search-row">
+                <input type="text" id="searchInput" placeholder="ค้นหาชื่อหนังสือ รหัส หรือผู้แต่ง...">
+                <select id="statusFilter">
+                    <option value="all">สถานะทั้งหมด</option>
+                    <option value="available">หนังสือว่างสามารถยืมได้</option>
+                    <option value="borrowed">หนังสือถูกยืมแล้ว</option>
+                </select>
+            </div>
+            <div id="bookGrid" class="book-grid"></div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            renderHeader("home");
+
+            function render() {
+                const books = getData(STORAGE_KEYS.books);
+                const q = document.getElementById("searchInput").value.trim().toLowerCase();
+                const filter = document.getElementById("statusFilter").value;
+
+                const availCount = books.filter(b => b.status === "available").length;
+                const borrowCount = books.filter(b => b.status === "borrowed").length;
+                document.getElementById("statsGrid").innerHTML = `
+                    <div class="stat-card"><span class="stat-label">หนังสือทั้งหมด</span><strong class="stat-value">${books.length} เล่ม</strong></div>
+                    <div class="stat-card"><span class="stat-label">ว่างสามารถยืมได้</span><strong class="stat-value" style="color:#15803d;">${availCount} เล่ม</strong></div>
+                    <div class="stat-card"><span class="stat-label">ถูกยืมแล้ว</span><strong class="stat-value" style="color:#b45309;">${borrowCount} เล่ม</strong></div>
+                    <div class="stat-card"><span class="stat-label">สมาชิกทั้งหมด</span><strong class="stat-value">${getData(STORAGE_KEYS.users).length} คน</strong></div>
+                `;
+
+                const filtered = books.filter(b => {
+                    const matchQ = b.title.toLowerCase().includes(q) || b.code.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+                    const matchS = filter === "all" || b.status === filter;
+                    return matchQ && matchS;
+                });
+
+                document.getElementById("bookGrid").innerHTML = filtered.map(b => `
+                    <article class="book-card">
+                        <div class="book-cover ${b.status === "borrowed" ? "borrowed" : ""}">
+                            <span class="cover-badge ${b.status === "available" ? "badge-ok" : "badge-busy"}">
+                                ${b.status === "available" ? "ว่างสามารถยืมได้" : "ถูกยืมแล้ว"}
+                            </span>
+                            <div>${b.title}</div>
+                        </div>
+                        <h3 class="book-title">${b.code} — ${b.title}</h3>
+                        <p class="book-meta">ผู้แต่ง: ${b.author}<br>หมวดหมู่: ${b.category}</p>
+                        <div class="card-actions">
+                            <a href="borrow.html?code=${encodeURIComponent(b.code)}" class="btn-pill btn-red">ยืม</a>
+                            <a href="return.html?code=${encodeURIComponent(b.code)}" class="btn-pill btn-gray">คืน</a>
+                        </div>
+                    </article>
+                `).join("") || `<p>ไม่พบหนังสือที่ตรงกับการค้นหา</p>`;
+            }
+
+            document.getElementById("searchInput").addEventListener("input", render);
+            document.getElementById("statusFilter").addEventListener("change", render);
+            render();
+        });
+    </script>
+</body>
+</html>

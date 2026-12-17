@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ประวัติการยืม–คืน | ระบบยืม–คืนหนังสือ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header id="siteHeader" class="site-header"></header>
+
+    <main class="container page-content">
+        <h1 class="page-title" style="margin-bottom:18px;">ประวัติการยืม–คืนหนังสือ</h1>
+        <section class="panel">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รหัสรายการ</th>
+                            <th>วันที่</th>
+                            <th>รหัสหนังสือ</th>
+                            <th>ชื่อหนังสือ</th>
+                            <th>ผู้ทำรายการ</th>
+                            <th>ประเภท</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            renderHeader("history");
+            const history = getData(STORAGE_KEYS.history);
+            document.getElementById("historyBody").innerHTML = history.map(h => `
+                <tr>
+                    <td>${h.id}</td>
+                    <td>${h.date}</td>
+                    <td>${h.bookCode}</td>
+                    <td>${h.bookTitle}</td>
+                    <td>${h.username}</td>
+                    <td><span class="cover-badge ${h.action === "ยืม" ? "badge-busy" : "badge-ok"}" style="position:static;">${h.action}</span></td>
+                </tr>
+            `).join("") || `<tr><td colspan="6">ยังไม่มีประวัติรายการ</td></tr>`;
+        });
+    </script>
+</body>
+</html>

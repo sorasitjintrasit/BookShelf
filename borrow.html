@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ยืมหนังสือ | ระบบยืม–คืนหนังสือ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header id="siteHeader" class="site-header"></header>
+
+    <main class="container page-content">
+        <div class="page-title-row">
+            <h1 class="page-title">หน้าจอยืมหนังสือ</h1>
+        </div>
+
+        <section class="panel" style="max-width:600px;">
+            <div id="borrowAlert" class="alert" role="alert"></div>
+            <form id="borrowForm">
+                <div class="form-group">
+                    <label for="bookCode">เลือกหนังสือที่ต้องการยืม</label>
+                    <select id="bookCode" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="borrower">ชื่อผู้ใช้งานผู้ยืม</label>
+                    <input type="text" id="borrower" placeholder="เช่น member" required>
+                </div>
+                <button type="submit" class="btn-pill btn-red btn-full">ยืนยันการยืมหนังสือ</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            renderHeader("borrow");
+            const user = getCurrentUser();
+            if (user) document.getElementById("borrower").value = user.username;
+
+            const params = new URLSearchParams(window.location.search);
+            const preCode = params.get("code");
+
+            function loadBooks() {
+                const books = getData(STORAGE_KEYS.books);
+                const sel = document.getElementById("bookCode");
+                sel.innerHTML = books.map(b =>
+                    `<option value="${b.code}" ${b.code === preCode ? "selected" : ""}>
+                        ${b.code} — ${b.title} (${b.status === "available" ? "ว่าง" : "ถูกยืมแล้ว"})
+                    </option>`
+                ).join("");
+            }
+            loadBooks();
+
+            document.getElementById("borrowForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const code = document.getElementById("bookCode").value;
+                const borrower = document.getElementById("borrower").value.trim();
+                const books = getData(STORAGE_KEYS.books);
+                const book = books.find(b => b.code === code);
+
+                if (!book || !borrower) {
+                    showAlert("borrowAlert", "กรุณากรอกข้อมูลให้ครบถ้วน", "error");
+                    return;
+                }
+                if (book.status === "borrowed") {
+                    showAlert("borrowAlert", `ไม่สามารถยืมได้: "${book.title}" ถูกยืมไปแล้วโดย ${book.borrower}`, "error");
+                    return;
+                }
+
+                book.status = "borrowed";
+                book.borrower = borrower;
+                book.borrowDate = todayStr();
+                setData(STORAGE_KEYS.books, books);
+
+                const history = getData(STORAGE_KEYS.history);
+                history.unshift({
+                    id: "H" + String(history.length + 1).padStart(3, "0"),
+                    bookCode: book.code,
+                    bookTitle: book.title,
+                    username: borrower,
+                    action: "ยืม",
+                    date: todayStr()
+                });
+                setData(STORAGE_KEYS.history, history);
+
+                showAlert("borrowAlert", `ยืมหนังสือ "${book.title}" สำเร็จแล้ว!`, "success");
+                loadBooks();
+            });
+        });
+    </script>
+</body>
+</html> 

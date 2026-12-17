@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ | ระบบยืม–คืนหนังสือ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body class="auth-body">
+    <main class="auth-box">
+        <header class="auth-header">
+            <div class="auth-logo">📚</div>
+            <h1>เข้าสู่ระบบ</h1>
+            <p>สำหรับสมาชิกและผู้ดูแลระบบยืม–คืนหนังสือ</p>
+        </header>
+
+        <div id="loginAlert" class="alert" role="alert"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">ชื่อผู้ใช้งาน</label>
+                <input type="text" id="username" placeholder="เช่น member หรือ admin" required>
+            </div>
+            <div class="form-group">
+                <label for="password">รหัสผ่าน</label>
+                <input type="password" id="password" placeholder="กรอกรหัสผ่าน (ตัวอย่าง: 1234)" required>
+            </div>
+            <button type="submit" class="btn-pill btn-red btn-full">เข้าสู่ระบบ</button>
+        </form>
+
+        <div class="auth-footer">
+            ยังไม่มีบัญชี? <a href="register.html">สมัครสมาชิกที่นี่</a><br>
+            <a href="home.html" style="display:inline-block;margin-top:8px;color:#6b7280;">← กลับไปหน้าหลัก</a>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("loginForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const username = document.getElementById("username").value.trim();
+                const password = document.getElementById("password").value;
+                const users = getData(STORAGE_KEYS.users);
+                const found = users.find(u => u.username === username && u.password === password);
+
+                if (!found) {
+                    showAlert("loginAlert", "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง", "error");
+                    return;
+                }
+                sessionStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(found));
+                window.location.href = found.role === "admin" ? "admin.html" : "home.html";
+            });
+        });
+    </script>
+</body>
+</html>

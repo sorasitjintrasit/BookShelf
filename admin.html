@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ผู้ดูแลระบบ | ระบบยืม–คืนหนังสือ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header id="siteHeader" class="site-header"></header>
+
+    <main class="container page-content">
+        <h1 class="page-title" style="margin-bottom:18px;">จัดการระบบ (ผู้ดูแลระบบ)</h1>
+
+        <section class="panel">
+            <h2>2.2.13 เพิ่มรายการหนังสือใหม่</h2>
+            <div id="addAlert" class="alert" role="alert"></div>
+            <form id="addBookForm" class="form-grid-2">
+                <div class="form-group">
+                    <label for="bookCode">รหัสหนังสือ</label>
+                    <input type="text" id="bookCode" placeholder="เช่น BK-007" required>
+                </div>
+                <div class="form-group">
+                    <label for="bookTitle">ชื่อหนังสือ</label>
+                    <input type="text" id="bookTitle" placeholder="กรอกชื่อหนังสือ" required>
+                </div>
+                <div class="form-group">
+                    <label for="bookAuthor">ผู้แต่ง</label>
+                    <input type="text" id="bookAuthor" placeholder="กรอกชื่อผู้แต่ง" required>
+                </div>
+                <div class="form-group">
+                    <label for="bookCategory">หมวดหมู่</label>
+                    <input type="text" id="bookCategory" placeholder="เช่น รัฐศาสตร์, เทคโนโลยี" required>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <button type="submit" class="btn-pill btn-red">เพิ่มหนังสือเข้าสู่ระบบ</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>2.2.14 รายการหนังสือที่ถูกยืม</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รหัส</th>
+                            <th>ชื่อหนังสือ</th>
+                            <th>ผู้ยืม</th>
+                            <th>วันที่ยืม</th>
+                        </tr>
+                    </thead>
+                    <tbody id="borrowedBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>2.2.12 ข้อมูลสมาชิกทั้งหมด</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รหัสสมาชิก</th>
+                            <th>ชื่อผู้ใช้งาน</th>
+                            <th>ชื่อ–นามสกุล</th>
+                            <th>สิทธิ์</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            renderHeader("admin");
+            const user = getCurrentUser();
+            if (!user || user.role !== "admin") {
+                alert("หน้านี้สำหรับผู้ดูแลระบบเท่านั้น กรุณาเข้าสู่ระบบด้วยบัญชี admin");
+                window.location.href = "login.html";
+                return;
+            }
+
+            function renderAdmin() {
+                const books = getData(STORAGE_KEYS.books);
+                const borrowed = books.filter(b => b.status === "borrowed");
+                document.getElementById("borrowedBody").innerHTML = borrowed.map(b => `
+                    <tr>
+                        <td>${b.code}</td>
+                        <td>${b.title}</td>
+                        <td>${b.borrower}</td>
+                        <td>${b.borrowDate || "-"}</td>
+                    </tr>
+                `).join("") || `<tr><td colspan="4">ไม่มีหนังสือที่ถูกยืมในขณะนี้</td></tr>`;
+
+                const users = getData(STORAGE_KEYS.users);
+                document.getElementById("usersBody").innerHTML = users.map(u => `
+                    <tr>
+                        <td>${u.id}</td>
+                        <td>${u.username}</td>
+                        <td>${u.fullName}</td>
+                        <td>${u.role === "admin" ? "ผู้ดูแลระบบ" : "สมาชิก"}</td>
+                    </tr>
+                `).join("");
+            }
+
+            document.getElementById("addBookForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const code = document.getElementById("bookCode").value.trim();
+                const title = document.getElementById("bookTitle").value.trim();
+                const author = document.getElementById("bookAuthor").value.trim();
+                const category = document.getElementById("bookCategory").value.trim();
+
+                const books = getData(STORAGE_KEYS.books);
+                if (books.some(b => b.code.toLowerCase() === code.toLowerCase())) {
+                    showAlert("addAlert", "รหัสหนังสือนี้มีอยู่ในระบบแล้ว", "error");
+                    return;
+                }
+                books.push({ code, title, author, category, status: "available", borrower: null, borrowDate: null });
+                setData(STORAGE_KEYS.books, books);
+                e.target.reset();
+                showAlert("addAlert", `เพิ่มหนังสือ "${title}" สำเร็จแล้ว!`, "success");
+                renderAdmin();
+            });
+
+            renderAdmin();
+        });
+    </script>
+</body>
+</html>
