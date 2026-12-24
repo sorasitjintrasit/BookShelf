@@ -31,7 +31,7 @@
                 </div>
                 <div class="form-group">
                     <label for="bookCategory">หมวดหมู่</label>
-                    <input type="text" id="bookCategory" placeholder="เช่น รัฐศาสตร์, เทคโนโลยี" required>
+                    <select id="bookCategory" required></select>
                 </div>
                 <div style="grid-column: 1 / -1;">
                     <button type="submit" class="btn-pill btn-red">เพิ่มหนังสือเข้าสู่ระบบ</button>
@@ -84,6 +84,8 @@
                 return;
             }
 
+            fillCategories(document.getElementById("bookCategory"), "-- เลือกหมวดหมู่ --");
+
             function renderAdmin() {
                 const books = getData(STORAGE_KEYS.books);
                 const borrowed = books.filter(b => b.status === "borrowed");
@@ -112,7 +114,7 @@
                 const code = document.getElementById("bookCode").value.trim();
                 const title = document.getElementById("bookTitle").value.trim();
                 const author = document.getElementById("bookAuthor").value.trim();
-                const category = document.getElementById("bookCategory").value.trim();
+                const category = document.getElementById("bookCategory").value;
 
                 const books = getData(STORAGE_KEYS.books);
                 if (books.some(b => b.code.toLowerCase() === code.toLowerCase())) {

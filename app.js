@@ -4,6 +4,26 @@ const STORAGE_KEYS = {
     history: "lib_history_v1",
     currentUser: "lib_current_user_v1"
 };
+const CATEGORIES = {
+    "ประวัติศาสตร์ ศาสนา วัฒนธรรม การเมืองการปกครอง": ["ศาสนาและปรัชญา", "ประวัติศาสตร์ทั่วไป", "รัฐศาสตร์", "ประวัติศาสตร์ประเทศไทย", "ประวัติศาสตร์ประเทศต่างๆ", "สังคมศาสตร์"],
+    "หนังสือการ์ตูน": ["หนังสือการ์ตูนวิทยาศาสตร์", "หนังสือการ์ตูนความรู้ทั่วไป", "หนังสือการ์ตูนประวัติศาสตร์", "หนังสือการ์ตูนทั่วไป", "การเงินการลงทุน, หนังสือการ์ตูนคณิตศาสตร์", "การพัฒนาตนเอง"],
+    "อัตชีวประวัติ ชีวประวัติ": ["ชีวประวัติทั่วไป", "ชีวประวัติพระมหากษัตริย์", "ชีวประวัติพระ ภิกษุ ภิกษุณี สามเณร", "อัตชีวประวัติ ชีวประวัติ-อัตชีวประวัติทั่วไป", "ชีวประวัตินักการเมือง", "ชีวประวัตินักธุรกิจ", "ชีวประวัตินักวิทยาศาสตร์และเทคโนโลยี"],
+    "คู่มือเรียน/สอบ, หนังสือเตรียมสอบ": ["คู่มือสอบเข้า – บรรจุ, หนังสือสอบ ก.พ.", "ประถมต้น", "มัธยมปลาย, หนังสือ TPAT", "คู่มือสอบเข้า, หนังสือ TGAT", "ประถมปลาย", "อุดมศึกษา, หนังสือ TCAS", "อนุบาล", "มัธยมต้น", "หนังสืออ่านนอกเวลา", "อาชีวศึกษา, หนังสือเรียน", "ประถม + มัธยม", "สอบอื่นๆ"],
+    "อื่นๆ": ["เทคโนโลยี"]
+};
+
+function fillCategories(select, firstLabel) {
+    select.innerHTML = `<option value="">${firstLabel}</option>` +
+        Object.entries(CATEGORIES).map(([group, list]) =>
+            `<optgroup label="${group}">${list.map(c => `<option value="${c}">${c}</option>`).join("")}</optgroup>`
+        ).join("");
+}
+
+function requireLogin() {
+    const user = getCurrentUser();
+    if (!user) window.location.href = "login.html";
+    return user;
+}
 
 function initDB() {
     if (!localStorage.getItem(STORAGE_KEYS.users)) {
@@ -16,11 +36,11 @@ function initDB() {
     if (!localStorage.getItem(STORAGE_KEYS.books)) {
         const defaultBooks = [
             { code: "BK-001", title: "คนเดือนตุลา : อำนาจและรอยแตกร้าวในการเมืองไทย", author: "นักวิชาการอิสระ", category: "รัฐศาสตร์", status: "available", borrower: null, borrowDate: null },
-            { code: "BK-002", title: "สงครามนิวเคลียร์ : นาทีชี้ชะตาโลก", author: "แอนนี่ เจคอบเซน", category: "ประวัติศาสตร์", status: "borrowed", borrower: "member", borrowDate: "2026-12-10" },
+            { code: "BK-002", title: "สงครามนิวเคลียร์ : อุบัติการณ์ 72 นาทีชี้ชะตาโลก", author: "แอนนี่ เจคอบเซน", category: "ประวัติศาสตร์", status: "borrowed", borrower: "member", borrowDate: "2026-12-10" },
             { code: "BK-003", title: "ความคิดทางการเมืองและสังคม", author: "พิชิต ลิขิตกิจสมบูรณ์", category: "รัฐศาสตร์", status: "available", borrower: null, borrowDate: null },
             { code: "BK-004", title: "IR IS US การเมืองโลกหมุนรอบเรา", author: "ทีมรัฐศาสตร์ร่วมสมัย", category: "รัฐศาสตร์", status: "available", borrower: null, borrowDate: null },
             { code: "BK-005", title: "พื้นฐาน HTML, CSS และ JavaScript", author: "กิตติศักดิ์ พัฒนเว็บ", category: "เทคโนโลยี", status: "available", borrower: null, borrowDate: null },
-            { code: "BK-006", title: "ฐานข้อมูลเบื้องต้นสำหรับนักพัฒนา", author: "วิชัย สารสนเทศ", category: "เทคโนโลยี", status: "borrowed", borrower: "member", borrowDate: "2026-12-12" }
+            { code: "BK-006", title: "ระบบฐานข้อมูล (Database Systems) ฉบับปรับปรุงเพิ่มเติม", author: "โอภาส เอี่ยมสิริวงศ์", category: "เทคโนโลยี", status: "borrowed", borrower: "member", borrowDate: "2026-12-12" }
         ];
         localStorage.setItem(STORAGE_KEYS.books, JSON.stringify(defaultBooks));
     }
@@ -65,7 +85,8 @@ function renderHeader(activePage) {
     const rightArea = user
         ? `<span class="user-badge">${user.fullName} (${user.role === "admin" ? "แอดมิน" : "สมาชิก"})</span>
            <button type="button" class="btn-pill btn-white" onclick="logout()">ออกจากระบบ</button>`
-        : `<a href="login.html" class="btn-pill btn-white">เข้าสู่ระบบ</a>`;
+                : `<a href="login.html" class="btn-pill btn-white">เข้าสู่ระบบ</a>
+           <a href="register.html" class="btn-pill" style="color:#fff;border:1px solid #fff;">สร้างบัญชี</a>`;
 
     el.innerHTML = `
     <div class="container header-inner">
@@ -92,5 +113,5 @@ function showAlert(id, msg, type = "error") {
 }
 
 function todayStr() {
-    return new Date().toISOString().slice(0, 10);
+    return new Date().toLocaleDateString("sv-SE");
 }

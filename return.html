@@ -5,85 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>คืนหนังสือ | ระบบยืม–คืนหนังสือ</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tx.css">
     <script src="app.js" defer></script>
+    <script src="tx.js" defer></script>
 </head>
-<body>
+<body data-mode="return">
     <header id="siteHeader" class="site-header"></header>
 
     <main class="container page-content">
         <div class="page-title-row">
-            <h1 class="page-title">หน้าจอคืนหนังสือ</h1>
+            <div>
+                <h1 class="page-title">คืนหนังสือ</h1>
+                <p class="page-subtitle">เลือกเล่มที่ต้องการคืน แล้วกดยืนยัน</p>
+            </div>
+            <a href="home.html" class="btn-pill btn-gray">กลับหน้ารายการ</a>
         </div>
 
-        <section class="panel" style="max-width:600px;">
-            <div id="returnAlert" class="alert" role="alert"></div>
-            <form id="returnForm">
-                <div class="form-group">
-                    <label for="bookCode">เลือกหนังสือที่ต้องการคืน</label>
-                    <select id="bookCode" required></select>
-                </div>
-                <button type="submit" class="btn-pill btn-red btn-full">ยืนยันการคืนหนังสือ</button>
-            </form>
-        </section>
+        <div class="tx-layout">
+            <section class="panel tx-card">
+                <div id="txAlert" class="alert" role="alert"></div>
+                <form id="txForm">
+                    <div class="form-group">
+                        <label for="bookCode">เลือกหนังสือ</label>
+                        <select id="bookCode" required></select>
+                    </div>
+
+                    <button type="submit" id="txButton" class="btn-pill btn-red btn-full">ยืนยันการคืนหนังสือ</button>
+                </form>
+            </section>
+            <aside class="panel tx-card" id="preview" aria-live="polite"></aside>
+        </div>
     </main>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            renderHeader("return");
-            const params = new URLSearchParams(window.location.search);
-            const preCode = params.get("code");
-
-            function loadBorrowed() {
-                const books = getData(STORAGE_KEYS.books);
-                const borrowed = books.filter(b => b.status === "borrowed");
-                const sel = document.getElementById("bookCode");
-                if (borrowed.length === 0) {
-                    sel.innerHTML = `<option value="">-- ไม่มีหนังสือที่กำลังถูกยืม --</option>`;
-                    return;
-                }
-                sel.innerHTML = borrowed.map(b =>
-                    `<option value="${b.code}" ${b.code === preCode ? "selected" : ""}>
-                        ${b.code} — ${b.title} (ผู้ยืม: ${b.borrower})
-                    </option>`
-                ).join("");
-            }
-            loadBorrowed();
-
-            document.getElementById("returnForm").addEventListener("submit", (e) => {
-                e.preventDefault();
-                const code = document.getElementById("bookCode").value;
-                if (!code) {
-                    showAlert("returnAlert", "ไม่มีหนังสือที่ต้องคืนในขณะนี้", "error");
-                    return;
-                }
-                const books = getData(STORAGE_KEYS.books);
-                const book = books.find(b => b.code === code);
-                if (!book || book.status !== "borrowed") {
-                    showAlert("returnAlert", "หนังสือเล่มนี้ไม่ได้อยู่ในสถานะถูกยืม", "error");
-                    return;
-                }
-
-                const borrowerName = book.borrower;
-                book.status = "available";
-                book.borrower = null;
-                book.borrowDate = null;
-                setData(STORAGE_KEYS.books, books);
-
-                const history = getData(STORAGE_KEYS.history);
-                history.unshift({
-                    id: "H" + String(history.length + 1).padStart(3, "0"),
-                    bookCode: book.code,
-                    bookTitle: book.title,
-                    username: borrowerName,
-                    action: "คืน",
-                    date: todayStr()
-                });
-                setData(STORAGE_KEYS.history, history);
-
-                showAlert("returnAlert", `คืนหนังสือ "${book.title}" สำเร็จแล้ว!`, "success");
-                loadBorrowed();
-            });
-        });
-    </script>
 </body>
 </html>

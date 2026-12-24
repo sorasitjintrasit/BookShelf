@@ -31,21 +31,26 @@
         </section>
     </main>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            renderHeader("history");
-            const history = getData(STORAGE_KEYS.history);
-            document.getElementById("historyBody").innerHTML = history.map(h => `
-                <tr>
-                    <td>${h.id}</td>
-                    <td>${h.date}</td>
-                    <td>${h.bookCode}</td>
-                    <td>${h.bookTitle}</td>
-                    <td>${h.username}</td>
-                    <td><span class="cover-badge ${h.action === "ยืม" ? "badge-busy" : "badge-ok"}" style="position:static;">${h.action}</span></td>
-                </tr>
-            `).join("") || `<tr><td colspan="6">ยังไม่มีประวัติรายการ</td></tr>`;
-        });
-    </script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        renderHeader("history");
+        const user = requireLogin();
+        if (!user) return;
+
+        const history = getData(STORAGE_KEYS.history)
+            .filter(h => user.role === "admin" || h.username === user.username);
+
+        document.getElementById("historyBody").innerHTML = history.map(h => `
+            <tr>
+                <td>${h.id}</td>
+                <td>${h.date}</td>
+                <td>${h.bookCode}</td>
+                <td>${h.bookTitle}</td>
+                <td>${h.username}</td>
+                <td><span class="cover-badge ${h.action === "ยืม" ? "badge-busy" : "badge-ok"}" style="position:static;">${h.action}</span></td>
+            </tr>
+        `).join("") || `<tr><td colspan="6">ยังไม่มีประวัติรายการ</td></tr>`;
+    });
+</script>
 </body>
 </html>

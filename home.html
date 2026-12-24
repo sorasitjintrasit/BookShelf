@@ -6,75 +6,128 @@
     <title>หน้าหลัก | ระบบยืม–คืนหนังสือ</title>
     <link rel="stylesheet" href="style.css">
     <script src="app.js" defer></script>
+    <style>
+        body { background: #fff; }
+        .header-search { flex: 1 1 240px; max-width: 440px; border-radius: 999px; border: 0; padding: 10px 18px; }
+        .shop { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; align-items: start; }
+        .filters { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+        .filters h2 { font-size: 15px; margin: 0 0 8px; }
+        .filters summary { cursor: pointer; padding: 9px 0; font-size: 14px; }
+        .filters label { display: flex; gap: 8px; font-weight: normal; font-size: 13px; padding: 4px 0 4px 12px; margin: 0; }
+        .filters input { width: auto; accent-color: #e11d2a; }
+        .sort-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #f7f7f7; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+        .sort-bar .active { background: #e11d2a; color: #fff; }
+        .result-count { margin-left: auto; color: #6b7280; }
+        .book-cover { display: block; padding: 0; overflow: hidden; }
+        .book-cover span.text { position: absolute; inset: auto 12px 12px; }
+        .book-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .book-cover .cover-badge { z-index: 1; }
+        .card-actions span { flex: 1; text-align: center; padding: 7px; font-size: 12px; color: #6b7280; }
+        @media (max-width: 960px) { .shop .book-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 680px) { .shop { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
     <header id="siteHeader" class="site-header"></header>
 
     <main class="container page-content">
-        <div class="page-title-row">
-            <h1 class="page-title">รายการหนังสือทั้งหมด</h1>
-            <a href="borrow.html" class="btn-pill btn-red">+ ทำรายการยืมหนังสือ</a>
+        <h1 class="page-title" style="margin-bottom:16px;">หนังสือ</h1>
+        <div class="shop">
+            <aside class="filters">
+                <h2>หมวดหมู่หนังสือ</h2>
+                <div id="categoryList"></div>
+                <button type="button" id="clearFilter" class="btn-pill btn-outline-red">ล้างที่เลือก</button>
+            </aside>
+            <section>
+                <div class="sort-bar">
+                    <span>เรียงโดย</span>
+                    <button type="button" class="btn-pill btn-outline-red active" data-sort="new">ล่าสุด</button>
+                    <button type="button" class="btn-pill btn-outline-red" data-sort="popular">ยอดนิยม</button>
+                    <button type="button" class="btn-pill btn-outline-red" data-sort="name">ชื่อ ก–ฮ</button>
+                    <label style="margin:0;font-weight:normal;display:flex;gap:6px;">
+                        <input type="checkbox" id="onlyAvailable" style="width:auto;"> เฉพาะเล่มว่าง
+                    </label>
+                    <span id="resultCount" class="result-count"></span>
+                </div>
+                <div id="bookGrid" class="book-grid"></div>
+            </section>
         </div>
-
-        <section id="statsGrid" class="stats-grid"></section>
-
-        <section class="panel">
-            <div class="search-row">
-                <input type="text" id="searchInput" placeholder="ค้นหาชื่อหนังสือ รหัส หรือผู้แต่ง...">
-                <select id="statusFilter">
-                    <option value="all">สถานะทั้งหมด</option>
-                    <option value="available">หนังสือว่างสามารถยืมได้</option>
-                    <option value="borrowed">หนังสือถูกยืมแล้ว</option>
-                </select>
-            </div>
-            <div id="bookGrid" class="book-grid"></div>
-        </section>
     </main>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             renderHeader("home");
+            const user = getCurrentUser();
+            const $ = id => document.getElementById(id);
+            const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+            const search = document.createElement("input");
+            search.className = "header-search";
+            search.placeholder = "ค้นหาชื่อหนังสือ รหัส หรือผู้แต่ง";
+            document.querySelector(".header-right").before(search);
+
+            const groups = typeof CATEGORIES !== "undefined"
+                ? CATEGORIES
+                : { "ทั้งหมด": [...new Set(getData(STORAGE_KEYS.books).map(b => b.category))] };
+
+            $("categoryList").innerHTML = Object.entries(groups).map(([group, list]) => `
+                <details>
+                    <summary>${esc(group)}</summary>
+                    ${list.map(c => `<label><input type="checkbox" value="${esc(c)}"> ${esc(c)}</label>`).join("")}
+                </details>`).join("");
+
+            let sort = "new";
 
             function render() {
-                const books = getData(STORAGE_KEYS.books);
-                const q = document.getElementById("searchInput").value.trim().toLowerCase();
-                const filter = document.getElementById("statusFilter").value;
+                const q = search.value.trim().toLowerCase();
+                const picked = [...document.querySelectorAll("#categoryList input:checked")].map(i => i.value);
+                const borrows = code => getData(STORAGE_KEYS.history)
+                    .filter(h => h.bookCode === code && h.action === "ยืม").length;
 
-                const availCount = books.filter(b => b.status === "available").length;
-                const borrowCount = books.filter(b => b.status === "borrowed").length;
-                document.getElementById("statsGrid").innerHTML = `
-                    <div class="stat-card"><span class="stat-label">หนังสือทั้งหมด</span><strong class="stat-value">${books.length} เล่ม</strong></div>
-                    <div class="stat-card"><span class="stat-label">ว่างสามารถยืมได้</span><strong class="stat-value" style="color:#15803d;">${availCount} เล่ม</strong></div>
-                    <div class="stat-card"><span class="stat-label">ถูกยืมแล้ว</span><strong class="stat-value" style="color:#b45309;">${borrowCount} เล่ม</strong></div>
-                    <div class="stat-card"><span class="stat-label">สมาชิกทั้งหมด</span><strong class="stat-value">${getData(STORAGE_KEYS.users).length} คน</strong></div>
-                `;
+                const books = getData(STORAGE_KEYS.books).reverse().filter(b =>
+                    `${b.title} ${b.code} ${b.author}`.toLowerCase().includes(q) &&
+                    (!picked.length || picked.includes(b.category)) &&
+                    (!$("onlyAvailable").checked || b.status === "available"));
 
-                const filtered = books.filter(b => {
-                    const matchQ = b.title.toLowerCase().includes(q) || b.code.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
-                    const matchS = filter === "all" || b.status === filter;
-                    return matchQ && matchS;
-                });
+                if (sort === "popular") books.sort((a, b) => borrows(b.code) - borrows(a.code));
+                if (sort === "name") books.sort((a, b) => a.title.localeCompare(b.title, "th"));
 
-                document.getElementById("bookGrid").innerHTML = filtered.map(b => `
+                $("resultCount").textContent = `${books.length} เล่ม`;
+                $("bookGrid").innerHTML = books.map(b => {
+                    const free = b.status === "available";
+                    const link = page => `${page}.html?code=${encodeURIComponent(b.code)}`;
+                    const canReturn = user && (user.role === "admin" || user.username === b.borrower);
+                    const action = free
+                        ? `<a href="${link("borrow")}" class="btn-pill btn-red">ยืม</a>`
+                        : canReturn
+                            ? `<a href="${link("return")}" class="btn-pill btn-gray">คืน</a>`
+                            : `<span>ถูกยืมแล้ว</span>`;
+                    return `
                     <article class="book-card">
-                        <div class="book-cover ${b.status === "borrowed" ? "borrowed" : ""}">
-                            <span class="cover-badge ${b.status === "available" ? "badge-ok" : "badge-busy"}">
-                                ${b.status === "available" ? "ว่างสามารถยืมได้" : "ถูกยืมแล้ว"}
-                            </span>
-                            <div>${b.title}</div>
+                        <div class="book-cover ${free ? "" : "borrowed"}">
+                            <span class="cover-badge ${free ? "badge-ok" : "badge-busy"}">${free ? "ว่าง" : "ถูกยืมแล้ว"}</span>
+                            <span class="text">${esc(b.title)}</span>
+                            <img src="covers/${encodeURIComponent(b.code)}.jpg" alt="" onerror="this.remove()">
                         </div>
-                        <h3 class="book-title">${b.code} — ${b.title}</h3>
-                        <p class="book-meta">ผู้แต่ง: ${b.author}<br>หมวดหมู่: ${b.category}</p>
-                        <div class="card-actions">
-                            <a href="borrow.html?code=${encodeURIComponent(b.code)}" class="btn-pill btn-red">ยืม</a>
-                            <a href="return.html?code=${encodeURIComponent(b.code)}" class="btn-pill btn-gray">คืน</a>
-                        </div>
-                    </article>
-                `).join("") || `<p>ไม่พบหนังสือที่ตรงกับการค้นหา</p>`;
+                        <h3 class="book-title">${esc(b.title)}</h3>
+                        <p class="book-meta">${esc(b.code)}<br>ผู้แต่ง: ${esc(b.author)}<br>${esc(b.category)}</p>
+                        <div class="card-actions">${action}</div>
+                    </article>`;
+                }).join("") || `<p>ไม่พบหนังสือ ลองล้างหมวดหมู่หรือคำค้นหา</p>`;
             }
 
-            document.getElementById("searchInput").addEventListener("input", render);
-            document.getElementById("statusFilter").addEventListener("change", render);
+            search.addEventListener("input", render);
+            $("categoryList").addEventListener("change", render);
+            $("onlyAvailable").addEventListener("change", render);
+            $("clearFilter").addEventListener("click", () => {
+                document.querySelectorAll("#categoryList input").forEach(i => i.checked = false);
+                render();
+            });
+            document.querySelectorAll("[data-sort]").forEach(btn => btn.addEventListener("click", () => {
+                sort = btn.dataset.sort;
+                document.querySelectorAll("[data-sort]").forEach(b => b.classList.toggle("active", b === btn));
+                render();
+            }));
             render();
         });
     </script>
