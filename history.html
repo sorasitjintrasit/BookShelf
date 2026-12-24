@@ -22,6 +22,7 @@
                             <th>รหัสหนังสือ</th>
                             <th>ชื่อหนังสือ</th>
                             <th>ผู้ทำรายการ</th>
+                            <th>สถานะผู้ใช้</th>
                             <th>ประเภท</th>
                         </tr>
                     </thead>
@@ -37,6 +38,11 @@
         const user = requireLogin();
         if (!user) return;
 
+        const users = getData(STORAGE_KEYS.users);
+        const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        const findUser = name => users.find(u => u.username === name);
+        const roleName = u => !u ? "-" : u.role === "admin" ? "ผู้ดูแลระบบ" : "สมาชิก";
+
         const history = getData(STORAGE_KEYS.history)
             .filter(h => user.role === "admin" || h.username === user.username);
 
@@ -46,10 +52,11 @@
                 <td>${h.date}</td>
                 <td>${h.bookCode}</td>
                 <td>${h.bookTitle}</td>
-                <td>${h.username}</td>
+                <td>${esc(findUser(h.username)?.fullName || h.username)}</td>
+                <td>${roleName(findUser(h.username))}</td>
                 <td><span class="cover-badge ${h.action === "ยืม" ? "badge-busy" : "badge-ok"}" style="position:static;">${h.action}</span></td>
             </tr>
-        `).join("") || `<tr><td colspan="6">ยังไม่มีประวัติรายการ</td></tr>`;
+        `).join("") || `<tr><td colspan="7">ยังไม่มีประวัติรายการ</td></tr>`;
     });
 </script>
 </body>

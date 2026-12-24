@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ผู้ดูแลระบบ | ระบบยืม–คืนหนังสือ</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="tx.css">
     <script src="app.js" defer></script>
 </head>
 <body>
@@ -30,8 +31,12 @@
                     <input type="text" id="bookAuthor" placeholder="กรอกชื่อผู้แต่ง" required>
                 </div>
                 <div class="form-group">
-                    <label for="bookCategory">หมวดหมู่</label>
-                    <select id="bookCategory" required></select>
+                    <label for="categorySearch">หมวดหมู่</label>
+                    <div class="picker">
+                        <input type="text" id="categorySearch" autocomplete="off" placeholder="พิมพ์เพื่อค้นหาหมวดหมู่">
+                        <div id="categoryOptions" class="picker-list" hidden></div>
+                    </div>
+                    <input type="hidden" id="bookCategory">
                 </div>
                 <div style="grid-column: 1 / -1;">
                     <button type="submit" class="btn-pill btn-red">เพิ่มหนังสือเข้าสู่ระบบ</button>
@@ -84,7 +89,43 @@
                 return;
             }
 
-            fillCategories(document.getElementById("bookCategory"), "-- เลือกหมวดหมู่ --");
+            const catSearch = document.getElementById("categorySearch");
+            const catList = document.getElementById("categoryOptions");
+            const catValue = document.getElementById("bookCategory");
+            const allCategories = Object.values(CATEGORIES).flat();
+
+            function showCategories(query) {
+                const found = allCategories.filter(c => c.toLowerCase().includes(query.trim().toLowerCase()));
+                catList.innerHTML = found.map(c => `<button type="button">${c}</button>`).join("") || `<p>ไม่พบหมวดหมู่</p>`;
+                catList.hidden = false;
+                catList.scrollTop = 0;
+            }
+            function closeCategories() {
+                catList.hidden = true;
+                catSearch.value = catValue.value;
+            }
+            function pickCategory(name) {
+                catValue.value = name;
+                closeCategories();
+            }
+            catSearch.addEventListener("focus", () => { catSearch.select(); showCategories(""); });
+            catSearch.addEventListener("click", () => { if (catList.hidden) showCategories(""); });
+            catSearch.addEventListener("input", () => showCategories(catSearch.value));
+            catSearch.addEventListener("keydown", e => {
+                if (e.key === "Escape") closeCategories();
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                const first = catList.querySelector("button");
+                if (!catList.hidden && first) pickCategory(first.textContent);
+            });
+            catList.addEventListener("mousedown", e => e.preventDefault());
+            catList.addEventListener("click", e => {
+                const item = e.target.closest("button");
+                if (item) pickCategory(item.textContent);
+            });
+            catSearch.parentElement.addEventListener("focusout", e => {
+                if (!catSearch.parentElement.contains(e.relatedTarget)) closeCategories();
+            });
 
             function renderAdmin() {
                 const books = getData(STORAGE_KEYS.books);
@@ -116,6 +157,11 @@
                 const author = document.getElementById("bookAuthor").value.trim();
                 const category = document.getElementById("bookCategory").value;
 
+                if (!category) {
+                    showAlert("addAlert", "กรุณาเลือกหมวดหมู่จากรายการ", "error");
+                    return;
+                }
+
                 const books = getData(STORAGE_KEYS.books);
                 if (books.some(b => b.code.toLowerCase() === code.toLowerCase())) {
                     showAlert("addAlert", "รหัสหนังสือนี้มีอยู่ในระบบแล้ว", "error");
@@ -124,6 +170,7 @@
                 books.push({ code, title, author, category, status: "available", borrower: null, borrowDate: null });
                 setData(STORAGE_KEYS.books, books);
                 e.target.reset();
+                catValue.value = "";
                 showAlert("addAlert", `เพิ่มหนังสือ "${title}" สำเร็จแล้ว!`, "success");
                 renderAdmin();
             });

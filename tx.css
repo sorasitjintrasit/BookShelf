@@ -12,3 +12,12 @@
 #txButton:disabled { background: #e5e7eb; color: #6b7280; cursor: not-allowed; }
 input[readonly] { background: #f3f4f6; }
 @media (max-width: 800px) { .tx-layout { grid-template-columns: 1fr; } }
+.picker { position: relative; }
+.picker-list { position: absolute; z-index: 10; left: 0; right: 0; max-height: 202px; overflow-y: auto; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,.12); }
+.picker-list[hidden] { display: none; }
+.picker-list button { display: block; width: 100%; height: 40px; padding: 0 12px; border: 0; background: none; text-align: left; font: inherit; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.picker-list button:hover, .picker-list button:focus { background: #fef2f2; color: #b91c1c; }
+.picker-list p { margin: 0; padding: 10px 12px; color: #6b7280; }
+/* เล่มที่มีรูปปก: ให้กรอบพอดีกับรูป ไม่มีพื้นหลังสี */
+.tx-cover:has(img) { width: fit-content; max-width: 100%; aspect-ratio: auto; padding: 0; background: transparent; box-shadow: none; font-size: 0; }
+.tx-cover:has(img) img { position: static; display: block; width: auto; height: 260px; max-width: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 12px 20px rgba(0,0,0,.18); }

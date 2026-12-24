@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
 * {
     box-sizing: border-box;
 }
@@ -465,4 +466,17 @@ th {
     .book-grid { grid-template-columns: repeat(2, 1fr); }
     .form-grid-2 { grid-template-columns: 1fr; }
     .header-right { margin-left: 0; }
+}
+body, input, select, textarea, button {
+    font-family: 'Sarabun', Tahoma, sans-serif;
+}
+/* เล่มที่มีรูปปก: ไม่ใช้พื้นหลังสีและไม่แสดงชื่อซ้อนหลังรูป */
+.book-cover.book-cover:has(img) {
+    background: transparent;
+}
+.book-cover:has(img) .text {
+    display: none;
+}
+.book-cover img {
+    object-fit: contain;
 }

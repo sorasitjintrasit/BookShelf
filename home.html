@@ -25,6 +25,9 @@
         .card-actions span { flex: 1; text-align: center; padding: 7px; font-size: 12px; color: #6b7280; }
         @media (max-width: 960px) { .shop .book-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 680px) { .shop { grid-template-columns: 1fr; } }
+        .pager { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+        .pager button.active { background: #e11d2a; color: #fff; }
+        .pager button:disabled { opacity: .4; cursor: default; }
     </style>
 </head>
 <body>
@@ -50,6 +53,7 @@
                     <span id="resultCount" class="result-count"></span>
                 </div>
                 <div id="bookGrid" class="book-grid"></div>
+                <nav id="pager" class="pager" aria-label="เลือกหน้า"></nav>
             </section>
         </div>
     </main>
@@ -77,6 +81,8 @@
                 </details>`).join("");
 
             let sort = "new";
+            let page = 1;
+            const PER_PAGE = 12;
 
             function render() {
                 const q = search.value.trim().toLowerCase();
@@ -89,11 +95,21 @@
                     (!picked.length || picked.includes(b.category)) &&
                     (!$("onlyAvailable").checked || b.status === "available"));
 
+                if (sort === "new") books.sort((a, b) =>
+                (a.code < "BK-007") - (b.code < "BK-007") || a.code.localeCompare(b.code));
                 if (sort === "popular") books.sort((a, b) => borrows(b.code) - borrows(a.code));
                 if (sort === "name") books.sort((a, b) => a.title.localeCompare(b.title, "th"));
 
                 $("resultCount").textContent = `${books.length} เล่ม`;
-                $("bookGrid").innerHTML = books.map(b => {
+                const pages = Math.max(1, Math.ceil(books.length / PER_PAGE));
+                page = Math.min(page, pages);
+                const btn = (n, label, off) => `<button type="button" class="btn-pill btn-outline-red ${label === n && n === page ? "active" : ""}" data-page="${n}" ${off ? "disabled" : ""}>${label}</button>`;
+                $("pager").innerHTML = pages < 2 ? "" :
+                    btn(page - 1, "ก่อนหน้า", page === 1) +
+                    Array.from({ length: pages }, (_, i) => btn(i + 1, i + 1)).join("") +
+                    btn(page + 1, "ถัดไป", page === pages);
+
+                $("bookGrid").innerHTML = books.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(b => {
                     const free = b.status === "available";
                     const link = page => `${page}.html?code=${encodeURIComponent(b.code)}`;
                     const canReturn = user && (user.role === "admin" || user.username === b.borrower);
@@ -116,17 +132,25 @@
                 }).join("") || `<p>ไม่พบหนังสือ ลองล้างหมวดหมู่หรือคำค้นหา</p>`;
             }
 
-            search.addEventListener("input", render);
-            $("categoryList").addEventListener("change", render);
-            $("onlyAvailable").addEventListener("change", render);
+            const restart = () => { page = 1; render(); };
+            search.addEventListener("input", restart);
+            $("pager").addEventListener("click", e => {
+                const b = e.target.closest("button[data-page]");
+                if (!b) return;
+                page = Number(b.dataset.page);
+                render();
+                window.scrollTo(0, 0);
+            });
+            $("categoryList").addEventListener("change", restart);
+            $("onlyAvailable").addEventListener("change", restart);
             $("clearFilter").addEventListener("click", () => {
                 document.querySelectorAll("#categoryList input").forEach(i => i.checked = false);
-                render();
+                restart();
             });
             document.querySelectorAll("[data-sort]").forEach(btn => btn.addEventListener("click", () => {
                 sort = btn.dataset.sort;
                 document.querySelectorAll("[data-sort]").forEach(b => b.classList.toggle("active", b === btn));
-                render();
+                restart();
             }));
             render();
         });

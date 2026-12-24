@@ -115,3 +115,62 @@ function showAlert(id, msg, type = "error") {
 function todayStr() {
     return new Date().toLocaleDateString("sv-SE");
 }
+
+// หนังสือชีวประวัติที่เพิ่มใหม่ (เพิ่มเฉพาะรหัสที่ยังไม่มี ข้อมูลยืม–คืนเดิมไม่หาย)
+[
+    "คริสเตียโน โรนัลโด เทพบุตรลูกหนัง",
+    "กวนอู : ค้นความจริงจากนักรบสู่เทพเจ้า",
+    "คิดแบบผู้นำ ทำเพื่อประชาชน",
+    "ไดอาน่า สตอรี่",
+    "ตี๋ใหญ่ นักฆ่ามหากาฬ",
+    "อดอล์ฟ ฮิตเลอร์ : Adolf Hitler",
+    "มิคาเอล วิทท์มันน์ เสือรถถังไทเกอร์แห่งนาซีเยอรมัน (ปกแข็ง)",
+    "จอมพลรอมเมล สุภาพบุรุษยุทธภูมิเดือด : Rommel",
+    "ยอดคนธรรมดา เนลสัน แมนเดลา",
+    "ชีวิตอุทิศเพื่อสยาม อำมาตย์เอก พระอาจวิทยาคม นพ. จอร์จ บี แม็คฟาร์แลนด์",
+    "วีรบุรุษสามก๊ก 27 ขุนศึกผู้เป็นเลิศ",
+    "Mark Zuckerberg พระเจ้าแห่งดาวดวงใหม่",
+    "สุมาอี้ จิ้งจอกเจ้าเล่ห์ผู้สยบขงเบ้ง",
+    "เรวัช ลูกปืนไม่เลือกยศ",
+    "Messi - ชีวประวัติเมสซี่",
+    "สี จิ้นผิง มังกรเหนือมังกร",
+    "เหมา เจ๋อตง : มนุษย์ ไม่ใช่พระเจ้า",
+    ["Infantry Attacks : บันทึกจากแนวรบ", "Erwin Rommel"],
+    ["ลิงคอล์น มหาบุรุษ : Lincoln the Unknown", "Dale Carnegie"],
+    "เติ้ง เสี่ยวผิง ปฏิวัติแห่งการปฏิวัติจีน",
+    "โทโยโทมิ ฮิเดโยชิ: สร้างโอกาสเพื่อยึดแผ่นดิน : Toyotomi Hideyoshi"
+].forEach((item, i) => {
+    const [title, author = "ไม่ระบุ"] = [].concat(item);
+    const code = "BK-" + String(i + 7).padStart(3, "0");
+    const books = getData(STORAGE_KEYS.books);
+    if (books.some(b => b.code === code)) return;
+    books.push({ code, title, author, category: "ชีวประวัติทั่วไป", status: "available", borrower: null, borrowDate: null });
+    setData(STORAGE_KEYS.books, books);
+});
+
+
+// หนังสือชีวประวัติพระมหากษัตริย์
+[
+    "แผ่นดินพระมงกุฎเกล้าฯ : ประวัติศาสตร์ การเมือง อำนาจ และราชบัลลังก์",
+    "สมเด็จพระนเรศวรมหาราช 400 ปีของการครองราชย์",
+    "พระเจ้าตาก เบื้องต้น",
+    "เจาะตำนานพระนเรศวร",
+    "กองกำลังพระเจ้าตากสิน : King Taksin's Troops",
+    "ธรรมดีที่พ่อทำ",
+    "7 ตำนานสมเด็จพระบูรพกษัตริย์แห่งสยาม สมเด็จพระนารายณ์มหาราช",
+    "ไขตำนานพระนเรศวร"
+].forEach((title, i) => {
+    const code = "BK-" + String(i + 28).padStart(3, "0");
+    const books = getData(STORAGE_KEYS.books);
+    if (books.some(b => b.code === code)) return;
+    books.push({ code, title, author: "ไม่ระบุ", category: "ชีวประวัติพระมหากษัตริย์", status: "available", borrower: null, borrowDate: null });
+    setData(STORAGE_KEYS.books, books);
+});
+
+["พระบาทสมเด็จพระจุลจอมเกล้าฯ-เจ้าแผ่นดินสยาม", "พระนเรศวรมหาราช หลากมุมมอง"].forEach((title, i) => {
+    const code = "BK-" + String(i + 36).padStart(3, "0");
+    const books = getData(STORAGE_KEYS.books);
+    if (books.some(b => b.code === code)) return;
+    books.push({ code, title, author: "ไม่ระบุ", category: "ชีวประวัติพระมหากษัตริย์", status: "available", borrower: null, borrowDate: null });
+    setData(STORAGE_KEYS.books, books);
+});

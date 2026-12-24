@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const b = visibleBooks().find(x => x.code === $("bookCode").value);
         $("txButton").disabled = !b || (isBorrow && b.status !== "available");
         if (!b) {
-            $("preview").innerHTML = `<p class="tx-empty">📖<br>ไม่มีหนังสือที่ต้องคืน<br><a href="home.html">ไปเลือกหนังสือ</a></p>`;
+            $("preview").innerHTML = `<p class="tx-empty">📖<br>ไม่มีหนังสือให้แสดง<br><a href="home.html">ไปเลือกหนังสือ</a></p>`;
             return;
         }
         const free = b.status === "available";
@@ -42,14 +42,74 @@ document.addEventListener("DOMContentLoaded", () => {
             <dl class="tx-meta">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
     }
 
-    function load(selected) {
-        $("bookCode").innerHTML = visibleBooks().map(b =>
-            `<option value="${esc(b.code)}" ${b.code === selected ? "selected" : ""}>${esc(b.code)} — ${esc(b.title)}${isBorrow && b.status !== "available" ? " (ถูกยืมแล้ว)" : ""}</option>`
-        ).join("") || `<option value="">-- ไม่มีหนังสือที่ต้องคืน --</option>`;
+    // ช่องเดียว: พิมพ์ค้นหาและเลือกจากรายการ (select เดิมซ่อนไว้เก็บค่า)
+    const select = $("bookCode");
+    const box = document.createElement("div");
+    const search = document.createElement("input");
+    const list = document.createElement("div");
+    box.className = "picker";
+    list.className = "picker-list";
+    list.hidden = true;
+    search.id = "bookSearch";
+    search.autocomplete = "off";
+    search.placeholder = "พิมพ์ตัวอักษรเพื่อค้นหาหนังสือ";
+    box.append(search, list);
+    select.hidden = true;
+    select.required = false;
+    select.before(box);
+    document.querySelector('label[for="bookCode"]').htmlFor = "bookSearch";
+
+    const label = b => `${b.code} — ${b.title}${isBorrow && b.status !== "available" ? " (ถูกยืมแล้ว)" : ""}`;
+    const current = () => visibleBooks().find(b => b.code === select.value);
+
+    function show(query) {
+        const q = query.trim().toLowerCase();
+        const starts = b => Number(b.title.toLowerCase().startsWith(q) || b.code.toLowerCase().startsWith(q));
+        const found = visibleBooks().filter(b => `${b.code} ${b.title} ${b.author}`.toLowerCase().includes(q));
+        if (q) found.sort((x, y) => starts(y) - starts(x));
+        list.innerHTML = found.map(b => `<button type="button" data-code="${esc(b.code)}" title="${esc(b.title)}">${esc(label(b))}</button>`).join("")
+            || `<p>ไม่พบหนังสือ</p>`;
+        list.hidden = false;
+        list.scrollTop = 0;
+    }
+
+    function close() {
+        list.hidden = true;
+        search.value = current() ? label(current()) : "";
+    }
+
+    function pick(code) {
+        select.value = code;
+        close();
         preview();
     }
 
-    $("bookCode").addEventListener("change", preview);
+    search.addEventListener("focus", () => { search.select(); show(""); });
+    search.addEventListener("click", () => { if (list.hidden) show(""); });
+    search.addEventListener("input", () => show(search.value));
+    search.addEventListener("keydown", e => {
+        if (e.key === "Escape") close();
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const first = list.querySelector("button");
+        if (!list.hidden && first) pick(first.dataset.code);
+    });
+    list.addEventListener("mousedown", e => e.preventDefault()); // กันรายการปิดก่อนคลิกติด
+    list.addEventListener("click", e => {
+        const item = e.target.closest("button[data-code]");
+        if (item) pick(item.dataset.code);
+    });
+    box.addEventListener("focusout", e => { if (!box.contains(e.relatedTarget)) close(); });
+
+    function load(selected) {
+        select.innerHTML = visibleBooks().map(b =>
+            `<option value="${esc(b.code)}" ${b.code === selected ? "selected" : ""}>${esc(label(b))}</option>`
+        ).join("") || `<option value=""></option>`;
+        search.placeholder = visibleBooks().length ? "พิมพ์ตัวอักษรเพื่อค้นหาหนังสือ" : "ไม่มีหนังสือให้เลือก";
+        close();
+        preview();
+    }
+
     $("txForm").addEventListener("submit", e => {
         e.preventDefault();
         const books = getData(STORAGE_KEYS.books);
